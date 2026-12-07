@@ -1,0 +1,7 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.ico
+*.ini
+datafiles/shapefiles/

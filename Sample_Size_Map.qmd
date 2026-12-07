@@ -1,0 +1,373 @@
+---
+title: "Sample_Size_Map"
+format: html
+editor: visual
+---
+
+# Load Packages and Data
+
+## Packages
+
+```{r}
+rm(list = ls())
+pacman::p_load(sf, tidyverse, readxl, ggspatial, RColorBrewer, rnaturalearth, rnaturalearthdata, rnaturalearthhires, cowplot, viridis, ggrepel)
+```
+
+## Input Sample Data
+
+```{r}
+# Datafile
+dataset <- read.csv("./datafiles/Final_dataset_2026.07.17.csv")
+
+# Alter herd names to match the shapefiles
+dataset <- dataset %>% 
+    mutate(HERD.2 = case_when(
+    Herd == "AISH"    ~ "Aishihik",
+    Herd == "CL"      ~ "Chitek Lake",
+    Herd == "EINPP"   ~ "Elk Island NP (Plains)",
+    Herd == "EINPW"   ~ "Elk Island NP (Wood)",
+    Herd == "ETH"     ~ "Etthithun",
+    Herd == "HZ"      ~ "Hay Zama",
+    Herd == "NAH"     ~ "Nahanni",
+    Herd == "NORD"    ~ "Nordquist",
+    Herd == "RL"      ~ "Ronald Lake",
+    Herd == "WAB"     ~ "Wabasca",
+    Herd == "WBNPGR"  ~ "WBNP-Garden River",
+    Herd == "WBNPHC"  ~ "WBNP-Hay Camp",
+    Herd == "WBNPNY"  ~ "WBNP-Nyarling",
+    Herd == "WBNPLB"  ~ "WBNP-Little Buffalo",
+    Herd == "WBNPPAD" ~ "WBNP-Peace Athabasca Delta",
+    Herd == "WENT"    ~ "Wentzel",
+    Herd == "MBS"     ~ "Mackenzie"
+    )) %>% 
+  relocate(HERD.2, .after = Herd)
+```
+
+## Base map and boundary data
+
+```{r}
+# Base map for NA (for inset later on)
+North_America <- ne_states(
+  country = c("Canada", "United States of America"), 
+  returnclass = "sf") %>% 
+  
+  filter(name !="Hawaii") %>% 
+  st_transform(crs = 4326)
+
+# Provinces of Canada base map (for main map)
+provs <- ne_states(country = "Canada", returnclass = "sf") %>%
+  st_transform(crs = 4326) 
+
+# Input Wood Buffalo National Park shapefile
+WBNP <- read_sf("./datafiles/shapefiles/WBNP.geojson")
+```
+
+## Population shapefile data
+
+### Wood bison populations
+
+```{r}
+# Input wood bison population shapefiles
+woodbisonpop <- 
+  read_sf("./datafiles/shapefiles/WoodBisonPop/") %>% 
+   
+  # Remove chitek lake as it is the wrong shape
+  filter(POPULATION != "Chitek Lake Herd") %>% 
+  st_transform(crs = 4326)
+
+# Input correct Chitek Lake shapefile
+chiteklake <- read_sf("./datafiles/shapefiles/chiteklake.geojson") %>%
+  st_transform(crs = 4326)
+
+```
+
+### Plains bison populations
+
+```{r}
+# Input plains bison population shapefiles
+plainsbisonpop <- read_sf("./datafiles/shapefiles/BisonHerds_SampleSites_9.gdb/") %>% 
+  st_transform(crs = 4326)
+```
+
+# Sample sizes
+
+## Centroid extractions
+
+### Wood bison populations
+
+```{r}
+# Extract centroids from wood bison populations
+wood_subset <- st_centroid(woodbisonpop) %>%
+  mutate(POPULATION = case_when(
+    POPULATION == "Aishihik Herd" ~ "Aishihik",
+    POPULATION == "Chitek Lake Herd" ~ "Chitek Lake",
+    POPULATION == "Delta" ~ "WBNP-Peace Athabasca Delta",
+    POPULATION == "Elk Island National Park" ~ "Elk Island NP (Wood)",
+    POPULATION == "Etthithun Lake Herd" ~ "Etthithun",
+    POPULATION == "Garden River" ~ "WBNP-Garden River",
+    POPULATION == "Hay-Zama Lakes Herd" ~ "Hay Zama",
+    POPULATION == "Hay Camp" ~ "WBNP-Hay Camp",
+    POPULATION == "Nahanni Population" ~ "Nahanni",
+    POPULATION == "Nordquist Herd" ~ "Nordquist",
+    POPULATION == "Nyarling" ~ "WBNP-Nyarling",
+    POPULATION == "Slave River Lowlands" ~ "WBNP-Little Buffalo",
+    POPULATION == "Wabesca" ~ "Wabasca",
+    POPULATION == "Ronald Lake" ~ "Ronald Lake",
+    POPULATION == "Wentzel" ~ "Wentzel",
+    POPULATION == "Mack Bison CH-Range 2012_04" ~ "Mackenzie",
+    TRUE ~ str_to_title(gsub("_", " ", POPULATION))
+  )) %>%
+  select(POPULATION, geometry)
+
+# Correct WBNP Little Buffalo Subpopulation centroid to fit within WBNP
+## Set new lat/long
+WBNPLB_cent <- st_sfc(st_point(c(-113.178080, 60.411236)), crs = 4326) %>% 
+  st_transform(st_crs(wood_subset))
+
+## Integrate back into wood bison centroid dataframe
+wood_subset <- wood_subset %>%
+  mutate(
+    geometry = case_when(
+      POPULATION == "WBNP-Little Buffalo" ~ WBNPLB_cent,
+      TRUE ~ geometry
+    )
+  )
+
+# Extract centroid from Chitek lake shapefile
+chitek_subset <- chiteklake %>% 
+  st_transform(st_crs(woodbisonpop)) %>%    
+  st_centroid() %>%                         
+  mutate(POPULATION = "Chitek Lake") %>%    
+  select(POPULATION, geometry)
+
+# Combine all wood bison centroids
+wood_subset <- rbind(wood_subset, chitek_subset)
+```
+
+### Plains bison population
+
+```{r}
+plains_subset <- st_centroid(plainsbisonpop) %>% 
+  filter(HerdName == "Elk Island NP" &
+           SciName == "Bison bison bison") %>% 
+  mutate(POPULATION = "Elk Island NP (Plains)") %>% 
+  select(POPULATION, geometry = Shape) %>% 
+  st_transform(st_crs(woodbisonpop))
+```
+
+### Combine wood and plains bison population centroids
+
+```{r}
+herd_centroids <- rbind(wood_subset, plains_subset)
+
+```
+
+## Extract sample sizes from dataset
+
+```{r}
+# Temporal cohort
+## T1: 1986 - 2015
+t1 <- dataset %>% 
+  filter(Year.Collected <= 2015)
+
+## T2: 2016 - 2025
+t2 <- dataset %>% 
+  filter(Year.Collected >= 2016)
+
+# Combine sample counts / population / temporal group
+sample_counts <- data.frame(
+    POPULATION = dataset$HERD.2,
+    YEAR = dataset$Year.Collected
+  ) %>%
+  mutate(`Collection Year`= case_when(
+    YEAR <= 2015 ~ "1986 - 2015",
+    YEAR >= 2016 ~ "2016 - 2025"
+  )) %>%
+
+  count(POPULATION, `Collection Year`, name = "n")
+```
+
+## Combine population centroids and sample sizes
+
+```{r}
+map_data <- herd_centroids %>%
+  left_join(sample_counts, by = "POPULATION") 
+```
+
+# Create map
+
+## Map parameters
+
+```{r}
+# Set CRS to Statistics Canada Lambert (EPSG:3978, units = meters)
+plot_crs <- "EPSG:3978"
+
+# Transform map_data to plot_crs BEFORE calculating bbox
+map_data_proj <- map_data %>%
+  st_transform(plot_crs)
+
+bbox <- sf::st_bbox(map_data_proj)
+
+# Padding in meters (e.g., 150 km = 150000 m)
+pad <- 150000
+```
+
+## Central plot
+
+```{r}
+main_plot <- ggplot() +
+
+  # add plot labels
+  #labs(x = "Longitude",
+  #    y = "Latitude") +
+  
+  # add province base layer
+  geom_sf(data = provs, fill = "grey96", color = "grey55") +
+  #geom_sf_text(data = provs, aes(label = name), colour = "grey55", size = 3) + # adds the province names (can scale with size)
+  
+  # add WBNP shapefile to plot
+  geom_sf(data = WBNP, fill = NA, color = "grey20", linetype = 6, linewidth = 0.60) + # adds WBNP shapefile
+  
+  # Wood bison herds
+  geom_sf(data = woodbisonpop, fill = "gray50", color = "grey20", alpha = 0.5) +
+  
+  # Chitek lake shape
+  geom_sf(data = chiteklake, fill = "gray50", color = "grey20", alpha = 0.5) + 
+  
+  # Plains bison population (EINPP)
+  geom_sf(data = plainsbisonpop %>% 
+            filter(HerdName == "Elk Island NP" &                  # isolate EINPP which is the only plains bison population used here
+                     SciName == "Bison bison bison"),
+          fill = "gray50", alpha = 0.5) +
+  
+  # Project sample sizes at each herd centroid
+  geom_sf(data = map_data, aes(size = n, color = `Collection Year`), alpha = 0.7) +
+  
+    geom_text_repel(data = map_data, 
+                  aes(label = POPULATION, 
+                  geometry = geometry),
+                  stat = "sf_coordinates",
+                  fontface = "italic",
+                  size = 4.2,
+                  force = 50, 
+                  force_pull = 0.4,            
+                  box.padding = 1.1,   # label "hit-box"       
+                  point.padding = 0.4,        
+                  min.segment.length = 0,     
+                  segment.color = "gray30",
+                  segment.alpha = 0.6,
+                  nudge_x = 1.5,
+                  max.overlaps = Inf # show all labels regardless of overlaps
+                ) +
+
+  # Split maps into both temporal cohorts, and scale sample sizes
+  facet_wrap(~`Collection Year`) + 
+  scale_size_continuous(range = c(0.5, 12)) +
+  guides(color = "none") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        axis.title.x = element_blank(), 
+        axis.title.y = element_blank(), 
+        strip.text = element_text(face = "bold", size = 16),
+        plot.margin = margin(0, 0, 0, 0, "pt")) +
+
+  
+   # Define x and y lims to "zoom" in on map
+  coord_sf(crs = plot_crs,
+           xlim = c(bbox["xmin"] - 1, bbox["xmax"] + 1), 
+           ylim = c(bbox["ymin"] - 1, bbox["ymax"] + 1), 
+           expand = TRUE) +
+  
+  scale_color_manual(values = c("1986 - 2015" = "#4477AA", # Set plot colours
+                                "2016 - 2025" = "#228833"))
+  
+
+main_plot
+
+
+ggsave(filename = "./output/figures/maps/Microsat_Sample_Map.png",
+       plot = main_plot,
+       device = "png",
+       width = 30,
+       height = 18,
+       units = "cm",
+       dpi = 500)
+```
+
+# Plot inset
+
+```{r}
+# Get vector of X and Y limits used in main plot
+xlim_vec <- c(as.numeric(bbox["xmin"]) - pad, as.numeric(bbox["xmax"]) + pad)
+ylim_vec <- c(as.numeric(bbox["ymin"]) - pad, as.numeric(bbox["ymax"]) + pad)
+
+# Extract coordinate points for each x and y vector
+xmin <- xlim_vec[1]
+xmax <- xlim_vec[2]
+ymin <- ylim_vec[1]
+ymax <- ylim_vec[2]
+
+# Combine into a sf shape polygon (square) which can then be layered ontothe big map
+map_border <- st_sfc(
+  st_polygon(list(
+    rbind(
+      c(xmin, ymin),
+      c(xmin, ymax),
+      c(xmax, ymax),
+      c(xmax, ymin),
+      c(xmin, ymin)
+    )
+  )),
+  crs = plot_crs
+)
+
+# Map inset
+inset <- ggplot() +
+  
+  # underlying North America map (Note: this is only Canada and USA and Hawaii has been removed to not drag plot out)
+  geom_sf(data = North_America, fill = "grey96", colour = "grey22", linewidth = 0.1) + 
+  
+  # add the map border outline
+  geom_sf(data = map_border, colour = "firebrick", linewidth = 0.25) +
+  
+  # keep crs the same as the main map (3978)
+  coord_sf(crs = plot_crs) +
+  
+  # remove lat/long scales and labels
+  theme_void() +
+  
+  # add background box and outline for overlaying onto main map
+  theme(
+    panel.background = element_rect(fill = "white", colour = NA),
+    panel.border = element_rect(colour = "grey22", fill = NA, linewidth = 0.8)
+  )
+
+
+
+
+## Combine inset plot onto main plot
+
+comb_map <- ggdraw(main_plot) +
+draw_plot(inset,
+         x = 0.245,
+         y = 0.73,
+         width = 0.4,
+         height = 0.20,
+         ) +
+  draw_plot(inset,
+         x = 0.7325,
+         y = 0.73,
+         width = 0.4,
+         height = 0.20,
+         )
+  
+comb_map
+
+ggsave(filename = "./output/figures/maps/Microsat_Sample_Map_with_inset.png",
+       plot = comb_map,
+       device = "png",
+       width = 30,
+       height = 18,
+       units = "cm",
+       dpi = 500)
+```
