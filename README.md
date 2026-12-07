@@ -40,4 +40,4 @@ Plot shapefiles of wood bison populations with sample sizes per sampling cohort.
 <br>
 
 ## R Code Flowchart
-<img width="2202" height="3939" alt="Microsat (2)" src="https://github.com/user-attachments/assets/683b2153-a80f-4bfd-96bb-038992cf58c2" />
+<img width="2202" height="3939" alt="Microsat (4)" src="https://github.com/user-attachments/assets/08f0772b-0d2b-4b34-a75a-335c64a37e31" />
