@@ -3,4 +3,5 @@
 Authors: Alexander P. Depew, Gregory A. Wilson,  Christina M. McCosker, Christopher J. Lewis, Mark C. Ball, David W. Johns, Thomas S. Jung, Terry Armstrong, Naima Jutha, Christopher J. Kyle
 #### Primary Contact: Alex Depew, email: adepew004@gmail.com
 
-<img width="687" height="1132" alt="Flow_chart" src="https://github.com/user-attachments/assets/41f20de1-9fb2-4132-8639-68e6a5465269" />
+
+<img width="784" height="1153" alt="Microsat_Flowchart" src="https://github.com/user-attachments/assets/4908def1-c280-4886-9764-e2e778ea2363" />
