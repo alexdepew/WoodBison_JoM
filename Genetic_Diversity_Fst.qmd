@@ -1,5 +1,5 @@
 ---
-title: "Genetic_Diversity_Fst"
+title: "Genetic_Diversity"
 format: html
 editor: visual
 ---
