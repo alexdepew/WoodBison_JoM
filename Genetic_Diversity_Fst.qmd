@@ -13,12 +13,13 @@ Files used described below:
 
 ```{r}
 rm(list = ls())
-library(PopGenReport)
-library(adegenet)
-library(hierfstat)
-library(strataG)
-library(tidyverse)
-library(poppr)
+pacman::p_load("PopGenReport",
+               "adegenet",
+               "hierfstat",
+               "strataG",
+               "tidyverse",
+               "poppr")
+
 ```
 
 ## Load Required Data
@@ -33,7 +34,7 @@ mod.data <- cleaned.data %>%
   mutate(Herd = case_when(
     grepl("WBNPLB|WBNPNY", Herd) ~ "WBNPC1",
     grepl("WBNPPAD|WBNPGR|WENT", Herd) ~ "WBNPC2",
-    TRUE                         ~ Herd  
+    TRUE ~ Herd  
   )) %>% 
   relocate(Herd, .after = Year.Collected)
 
@@ -41,7 +42,7 @@ mod.data <- cleaned.data %>%
 wbnp.data <- mod.data %>% 
   filter(Herd %in% c("WBNPC1", "WBNPC2"))
 
-merged.data <- rbind(cleaned.data, wbnp.data)
+merged.data <- bind_rows(cleaned.data, wbnp.data)
 
 ```
 
