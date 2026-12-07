@@ -21,13 +21,13 @@ Isolate populations of interest from raw genotype data, filter low-quality sampl
 Quality control on data: remove loci with significant missing data, test for Hardy-Weinberg Equilibrium, Linkage Disequilibrium, Null alleles, Allelic Dropout
 <br>
 ### Global_Population_Structure,qmd
-Cluster based (PCA, _STRUCTURE_) and genetic distance (WC 1984 F<sub>_ST_</sub>) analyses for all samples from predefined populations of wood bison.
+Cluster based analyses (PCA, _STRUCTURE_) for all samples from predefined populations of wood bison.
 <br>
 ### WBNP_Population_Structure.qmd
-Cluster based (PCA, _STRUCTURE_, DAPC) analyses for samples from Wood Buffalo National Park metapopulation.
+Cluster based analyses (PCA, _STRUCTURE_, DAPC) for samples from Wood Buffalo National Park metapopulation.
 <br>
-### Genetic_Diversity
-Calculate genetic diversity metrics (Heterozygosity, Allelic Richness) within _a priori_ defined populations, and genetic groups defined through clustering analyses.
+### Genetic_Diversity_Fst.qmd
+Calculate genetic distance (WC 1984 F<sub>_ST_</sub>) and genetic diversity metrics (Heterozygosity, Allelic Richness) within _a priori_ defined populations, and genetic groups defined through clustering analyses.
 
 ## External Programs used
 `FreeNA` - Used to estimate null allele frequency and assess impact of null alleles on population differentiation.
