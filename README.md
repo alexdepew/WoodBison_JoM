@@ -29,6 +29,8 @@ Cluster based analyses (PCA, _STRUCTURE_, DAPC) for samples from Wood Buffalo Na
 ### Genetic_Diversity_Fst.qmd
 Calculate genetic distance (WC 1984 F<sub>_ST_</sub>) and genetic diversity metrics (Heterozygosity, Allelic Richness) within _a priori_ defined populations, and genetic groups defined through clustering analyses.
 
+### Sample_Size_Map.qmd
+Plot shapefiles of wood bison populations with sample sizes per sampling cohort.
 ## External Programs used
 `FreeNA` - Used to estimate null allele frequency and assess impact of null alleles on population differentiation.
 <br>
@@ -38,4 +40,4 @@ Calculate genetic distance (WC 1984 F<sub>_ST_</sub>) and genetic diversity metr
 <br>
 
 ## R Code Flowchart
-<img width="2202" height="3834" alt="Microsat drawio" src="https://github.com/user-attachments/assets/ccd3ce1f-3d13-41dd-845b-ad909684ef40" />
+<img width="2202" height="3939" alt="Microsat (2)" src="https://github.com/user-attachments/assets/683b2153-a80f-4bfd-96bb-038992cf58c2" />
