@@ -38,4 +38,4 @@ Calculate genetic diversity metrics (Heterozygosity, Allelic Richness) within _a
 <br>
 
 ## R Code Flowchart
-<img width="784" height="1153" alt="Microsat_Flowchart" src="https://github.com/user-attachments/assets/4908def1-c280-4886-9764-e2e778ea2363" />
+<img width="734" height="1278" alt="Microsat" src="https://github.com/user-attachments/assets/9ac290aa-e7ec-451b-afcd-571478ca8a16" />
