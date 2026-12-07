@@ -17,17 +17,18 @@ Files used described below:
 
 ```{r}
 rm(list = ls())
-library(adegenet)
-library(graph4lg)
-library(poppr)
-library(hierfstat)
-library(pophelper)
-library(tidyverse)
-library(gridExtra)
-library(factoextra)
-library(ggplot2)
-library(ggpubr)
-library(grid)
+pacman::p_load("adegenet",
+               "graph4lg",
+               "poppr",
+               "hierfstat",
+               "pophelper",
+               "tidyverse",
+               "gridExtra",
+               "factoextra",
+               "ggplot2",
+               "ggpubr",
+               "grid")
+
 ```
 
 ## Load Required Data
@@ -2182,6 +2183,104 @@ ggsave("./output/figures/combined_plots/Wood_and_plains_structure.png",
        width = 12.5,
        bg = "white",
        units = "in")
+
+
+```
+
+# Genetic Distance
+
+#### Weir and Cockerham (1984) Fst
+
+```{r}
+# Temporal group 1
+## Order herds 
+temp1_fst.mat <- as.matrix(pairwise.WCfst(temp1,
+                                        diploid = TRUE))
+
+fst1 <- data.frame(round(temp1_fst.mat, 3))
+write.csv(fst1, "./output/tables/GD/fst1.csv", row.names = T)
+
+# Temporal group 2
+temp2_fst.mat <- as.matrix(pairwise.WCfst(temp2,
+                                          diploid = TRUE))
+
+fst2 <- data.frame(round(temp2_fst.mat, 3))
+write.csv(fst2, "./output/tables/GD/fst2.csv", row.names = T)
+```
+
+#### Reorder FST Tables
+
+```{r}
+# Reorder
+current_names <- colnames(temp1_fst.mat)
+
+# 2. Define the new order manually (swapping the last two)
+new_order <- c("WBNPGR", "WBNPHC", "WBNPLB", "WBNPNY", "WBNPPAD", "WENT", "WBNPC1", "WBNPC2","EINPW", "ETH", "HZ", "MBS", "NORD", "RL", "WAB", "EINPP") 
+
+# 3. Apply the swap to both rows and columns
+temp1_fst.ordered <- temp1_fst.mat[new_order, new_order]
+
+# View the result
+round(temp1_fst.ordered, 3)
+write.csv(temp1_fst.ordered, "./output/tables/GD/fst1.csv", row.names = T)
+
+# Reorder
+current_names2 <- colnames(temp2_fst.mat)
+current_names2
+
+# 2. Define the new order manually (swapping the last two)
+new_order2 <- c("WBNPGR", "WBNPHC", "WBNPLB", "WBNPNY", "WBNPPAD", "WENT", "WBNPC1", "WBNPC2", "AISH","CL", "EINPW", "ETH", "HZ", "MBS", "NAH", "NORD", "RL", "WAB", "EINPP")
+
+# 3. Apply the swap to both rows and columns
+temp2_fst.ordered <- temp2_fst.mat[new_order2, new_order2]
+
+# View the result
+round(temp2_fst.ordered, 3)
+write.csv(temp2_fst.ordered, "./output/tables/GD/fst2.csv", row.names = T)
+```
+
+#### Bootstraps of Fst - Test for significance (Null hypothesis Fst = 0)
+
+```{r}
+boot1.mat <- boot.ppfst(temp1, nboot = 1000, quant=c(0.025,0.975))
+temp1.fst.ll <- as.matrix(boot1.mat$ll)
+temp1.fst.ul <- as.matrix(boot1.mat$ul)
+
+# Make symmetrical
+temp1.fst.ll[lower.tri(temp1.fst.ll)] <- t(temp1.fst.ll)[lower.tri(temp1.fst.ll)]
+temp1.fst.ul[lower.tri(temp1.fst.ul)] <- t(temp1.fst.ul)[lower.tri(temp1.fst.ul)]
+
+# Reorder in same order as Fst table
+temp1.fst.ll <- temp1.fst.ll[new_order, new_order]
+temp1.fst.ul <- temp1.fst.ul[new_order, new_order]
+
+# Combine to make full CI table
+temp1.fst.mat <- temp1.fst.ul
+temp1.fst.mat[lower.tri(temp1.fst.mat)] <- t(temp1.fst.ll)[lower.tri(t(temp1.fst.ll))]
+
+# Write FST CI's to tables
+write.csv(temp1.fst.mat, "./output/tables/GD/temp1.fst.sig.csv")
+
+
+##### Temp2 
+boot2.mat <- boot.ppfst(temp2, nboot = 1000, quant=c(0.025,0.975))
+temp2.fst.ll <- as.matrix(boot2.mat$ll)
+temp2.fst.ul <- as.matrix(boot2.mat$ul)
+
+# Make symmetrical
+temp2.fst.ll[lower.tri(temp2.fst.ll)] <- t(temp2.fst.ll)[lower.tri(temp2.fst.ll)]
+temp2.fst.ul[lower.tri(temp2.fst.ul)] <- t(temp2.fst.ul)[lower.tri(temp2.fst.ul)]
+
+# Reorder in same order as Fst table
+temp2.fst.ll <- temp2.fst.ll[new_order2, new_order2]
+temp2.fst.ul <- temp2.fst.ul[new_order2, new_order2]
+
+# Combine to make full CI table
+temp2.fst.mat <- temp2.fst.ul
+temp2.fst.mat[lower.tri(temp2.fst.mat)] <- t(temp2.fst.ll)[lower.tri(t(temp2.fst.ll))]
+
+# Write FST CI's to tables
+write.csv(temp2.fst.mat, "./output/tables/GD/temp2.fst.sig.csv")
 
 
 ```
