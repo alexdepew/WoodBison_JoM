@@ -38,4 +38,4 @@ Calculate genetic distance (WC 1984 F<sub>_ST_</sub>) and genetic diversity metr
 <br>
 
 ## R Code Flowchart
-<img width="734" height="1278" alt="Microsat" src="https://github.com/user-attachments/assets/9ac290aa-e7ec-451b-afcd-571478ca8a16" />
+<img width="2202" height="3834" alt="Microsat drawio" src="https://github.com/user-attachments/assets/ccd3ce1f-3d13-41dd-845b-ad909684ef40" />
